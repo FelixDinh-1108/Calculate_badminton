@@ -13,9 +13,14 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
         ::placeholder { color: #94a3b8; }
-        /* Animation đơn giản cho các item được thêm vào */
         @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideInDown { from { transform: translate(-50%, -120%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
         .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        .notification { animation: slideInDown 0.5s ease-out forwards; }
+        /* Style cho input time */
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+        }
     </style>
 </head>
 <body class="bg-slate-900 text-white flex items-center justify-center min-h-screen p-4">
@@ -24,32 +29,45 @@
         <!-- TIÊU ĐỀ -->
         <div class="text-center">
             <h1 class="text-3xl md:text-4xl font-bold text-cyan-400">Chia Tiền Cầu Lông</h1>
-            <p class="text-slate-400 mt-2">Nhập chi phí để tính toán nhanh chóng và công bằng.</p>
+            <p class="text-slate-400 mt-2">Tính toán chi phí linh hoạt theo thời gian chơi.</p>
         </div>
 
         <!-- KHU VỰC NHẬP LIỆU -->
         <div class="space-y-6">
-            <!-- CHI PHÍ CHUNG -->
+            <!-- 1. THÔNG TIN BUỔI CHƠI -->
             <section>
-                <h2 class="text-xl font-semibold mb-4 border-b-2 border-slate-700 pb-2">1. Chi Phí Chung</h2>
+                <h2 class="text-xl font-semibold mb-4 border-b-2 border-slate-700 pb-2">1. Thông Tin Buổi Chơi</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label for="court-fee" class="block text-sm font-medium text-slate-300 mb-1">Tiền sân (VND)</label>
-                        <input type="number" id="court-fee" placeholder="VD: 150000" class="w-full bg-slate-700 border-2 border-slate-600 rounded-md p-3 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
+                        <label for="hourly-rate" class="block text-sm font-medium text-slate-300 mb-1">Giá sân / giờ (VND)</label>
+                        <input type="number" id="hourly-rate" placeholder="VD: 80000" class="w-full bg-slate-700 border-2 border-slate-600 rounded-md p-3 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
                     </div>
                     <div>
-                        <label for="shuttle-fee" class="block text-sm font-medium text-slate-300 mb-1">Tiền cầu (VND)</label>
+                        <label for="shuttle-fee" class="block text-sm font-medium text-slate-300 mb-1">Tổng tiền cầu (VND)</label>
                         <input type="number" id="shuttle-fee" placeholder="VD: 160000" class="w-full bg-slate-700 border-2 border-slate-600 rounded-md p-3 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
+                    </div>
+                     <div class="md:col-span-2 grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="start-time" class="block text-sm font-medium text-slate-300 mb-1">Giờ bắt đầu</label>
+                            <input type="time" id="start-time" value="17:30" class="w-full bg-slate-700 border-2 border-slate-600 rounded-md p-3 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
+                        </div>
+                        <div>
+                            <label for="end-time" class="block text-sm font-medium text-slate-300 mb-1">Giờ kết thúc</label>
+                            <input type="time" id="end-time" value="20:00" class="w-full bg-slate-700 border-2 border-slate-600 rounded-md p-3 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- NGƯỜI THAM GIA -->
+            <!-- 2. NGƯỜI THAM GIA -->
             <section>
                 <h2 class="text-xl font-semibold mb-4 border-b-2 border-slate-700 pb-2">2. Người Tham Gia</h2>
-                <div class="flex gap-4 mb-4">
-                    <input type="text" id="player-name" placeholder="Nhập tên người chơi..." class="flex-grow bg-slate-700 border-2 border-slate-600 rounded-md p-3 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
-                    <button id="add-player-btn" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-5 rounded-md transition duration-300">Thêm</button>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                    <input type="text" id="player-name" placeholder="Tên người chơi..." class="sm:col-span-2 flex-grow bg-slate-700 border-2 border-slate-600 rounded-md p-3 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
+                    <div class="flex items-center gap-2">
+                        <input type="time" id="join-time" title="Giờ vào sân" class="w-full bg-slate-700 border-2 border-slate-600 rounded-md p-3 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition">
+                        <button id="add-player-btn" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold h-full px-5 rounded-md transition duration-300">Thêm</button>
+                    </div>
                 </div>
                 <div id="player-list" class="space-y-3"></div>
             </section>
@@ -68,24 +86,60 @@
     </main>
 
     <script>
-        // --- LOGIC CỦA ỨNG DỤNG ---
-        const courtFeeEl = document.getElementById('court-fee'), shuttleFeeEl = document.getElementById('shuttle-fee'),
-              playerNameEl = document.getElementById('player-name'), addPlayerBtn = document.getElementById('add-player-btn'),
-              playerListEl = document.getElementById('player-list'), calculateBtn = document.getElementById('calculate-btn'),
-              resultsContainerEl = document.getElementById('results-container'), summaryEl = document.getElementById('summary'),
-              breakdownEl = document.getElementById('breakdown'), copyResultsBtn = document.getElementById('copy-results-btn');
+        // --- HÀM TIỆN ÍCH ---
+        const showNotification = (message, isError = true) => {
+            const existingNotif = document.querySelector('.notification');
+            if (existingNotif) existingNotif.remove();
+
+            const notif = document.createElement('div');
+            notif.textContent = message;
+            notif.className = `notification fixed top-5 left-1/2 -translate-x-1/2 p-4 rounded-lg shadow-lg text-white z-50 ${isError ? 'bg-red-500' : 'bg-green-500'}`;
+            
+            document.body.appendChild(notif);
+
+            setTimeout(() => {
+                notif.style.transition = 'opacity 0.5s ease';
+                notif.style.opacity = '0';
+                setTimeout(() => notif.remove(), 500);
+            }, 3000);
+        };
+
+        const formatCurrency = num => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
+        
+        const parseTime = timeStr => {
+            if (!timeStr) return 0;
+            const [hours, minutes] = timeStr.split(':').map(Number);
+            return hours * 60 + minutes;
+        };
+        
+        // --- DOM Elements ---
+        const hourlyRateEl = document.getElementById('hourly-rate'),
+              shuttleFeeEl = document.getElementById('shuttle-fee'),
+              startTimeEl = document.getElementById('start-time'),
+              endTimeEl = document.getElementById('end-time'),
+              playerNameEl = document.getElementById('player-name'),
+              joinTimeEl = document.getElementById('join-time'),
+              addPlayerBtn = document.getElementById('add-player-btn'),
+              playerListEl = document.getElementById('player-list'),
+              calculateBtn = document.getElementById('calculate-btn'),
+              resultsContainerEl = document.getElementById('results-container'),
+              summaryEl = document.getElementById('summary'),
+              breakdownEl = document.getElementById('breakdown'),
+              copyResultsBtn = document.getElementById('copy-results-btn');
 
         let players = [];
 
-        const formatCurrency = num => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
-
+        // --- CÁC HÀM XỬ LÝ GIAO DIỆN ---
         const renderPlayers = () => {
             playerListEl.innerHTML = players.length === 0 ? `<p class="text-slate-500 text-center italic">Chưa có ai tham gia.</p>` : '';
             players.forEach(player => {
                 const playerDiv = document.createElement('div');
                 playerDiv.className = 'flex items-center gap-3 bg-slate-700 p-3 rounded-md animate-fade-in';
                 playerDiv.innerHTML = `
-                    <span class="flex-grow font-medium">${player.name}</span>
+                    <div class="flex-grow">
+                        <p class="font-medium">${player.name}</p>
+                        <p class="text-xs text-slate-400">Vào sân lúc: ${player.joinTime}</p>
+                    </div>
                     <input type="number" data-id="${player.id}" placeholder="Chi phí riêng" class="individual-cost w-32 bg-slate-600 border-slate-500 border rounded-md p-2 text-right focus:ring-1 focus:ring-cyan-500" value="${player.individualCost || ''}">
                     <button data-id="${player.id}" class="delete-btn bg-red-600 hover:bg-red-700 text-white font-bold w-8 h-8 rounded-full flex items-center justify-center transition">X</button>
                 `;
@@ -95,12 +149,19 @@
 
         const addPlayer = () => {
             const name = playerNameEl.value.trim();
-            if (name) {
-                players.push({ id: Date.now(), name, individualCost: 0 });
+            const joinTime = joinTimeEl.value;
+            if (name && joinTime) {
+                players.push({ id: Date.now(), name, joinTime, individualCost: 0 });
                 playerNameEl.value = '';
                 renderPlayers();
                 playerNameEl.focus();
+            } else {
+                showNotification("Vui lòng nhập tên và giờ vào sân của người chơi.");
             }
+        };
+        
+        const updateJoinTimeDefault = () => {
+            joinTimeEl.value = startTimeEl.value;
         };
 
         const handlePlayerListActions = e => {
@@ -114,90 +175,114 @@
                 if (player) player.individualCost = parseFloat(e.target.value) || 0;
             }
         };
-        
-        const getResultsAsText = () => {
-            const courtFee = parseFloat(courtFeeEl.value) || 0;
-            const shuttleFee = parseFloat(shuttleFeeEl.value) || 0;
-            if (players.length === 0) return "Chưa có người chơi để tính toán.";
-            const totalSharedCost = courtFee + shuttleFee;
-            const sharedCostPerPerson = totalSharedCost / players.length;
-            const grandTotal = totalSharedCost + players.reduce((sum, p) => sum + p.individualCost, 0);
-            
-            let text = `--- TỔNG KẾT CẦU LÔNG ---\n`;
-            text += `Tổng chi phí: ${formatCurrency(grandTotal)}\n`;
-            text += `(Sân: ${formatCurrency(courtFee)}, Cầu: ${formatCurrency(shuttleFee)})\n`;
-            text += `--------------------------\n`;
-            text += `Chia đều (${players.length} người): ${formatCurrency(sharedCostPerPerson)}/người\n`;
-            text += `--------------------------\n`;
-            players.forEach(p => {
-                const total = sharedCostPerPerson + p.individualCost;
-                text += `${p.name}: ${formatCurrency(total)}${p.individualCost > 0 ? ` (riêng: ${formatCurrency(p.individualCost)})` : ''}\n`;
-            });
-            return text;
-        }
 
+        // --- HÀM TÍNH TOÁN CỐT LÕI ---
         const calculateAndDisplay = () => {
-            const courtFee = parseFloat(courtFeeEl.value) || 0;
+            const hourlyRate = parseFloat(hourlyRateEl.value) || 0;
             const shuttleFee = parseFloat(shuttleFeeEl.value) || 0;
-            if (players.length === 0) { 
-                // Thay vì alert, có thể hiển thị một thông báo nhẹ nhàng hơn
-                const tempMsg = document.createElement('p');
-                tempMsg.className = 'text-red-400 text-center italic';
-                tempMsg.textContent = 'Vui lòng thêm ít nhất một người chơi!';
-                playerListEl.innerHTML = '';
-                playerListEl.appendChild(tempMsg);
-                setTimeout(() => renderPlayers(), 2000);
-                return; 
+            const startTime = parseTime(startTimeEl.value);
+            const endTime = parseTime(endTimeEl.value);
+
+            if (players.length === 0) {
+                showNotification("Vui lòng thêm ít nhất một người chơi!");
+                return;
+            }
+            if (endTime <= startTime || hourlyRate <= 0) {
+                showNotification("Vui lòng kiểm tra lại giá sân và thời gian chơi.");
+                return;
             }
 
-            const totalSharedCost = courtFee + shuttleFee;
-            const sharedCostPerPerson = totalSharedCost / players.length;
-            const totalIndividualCost = players.reduce((sum, p) => sum + p.individualCost, 0);
-            const grandTotal = totalSharedCost + totalIndividualCost;
+            // Tính tổng chi phí sân dựa trên số phút, đảm bảo tính chính xác cho giờ lẻ
+            const totalSessionMinutes = endTime - startTime;
+            const costPerMinute = hourlyRate / 60;
+            const totalCourtCost = totalSessionMinutes * costPerMinute;
 
+            let totalPlayerMinutes = 0;
+            players.forEach(player => {
+                const playerJoinTime = Math.max(startTime, parseTime(player.joinTime));
+                const playerPlayMinutes = endTime - playerJoinTime;
+                player.playMinutes = playerPlayMinutes > 0 ? playerPlayMinutes : 0;
+                totalPlayerMinutes += player.playMinutes;
+            });
+            
+            if (totalPlayerMinutes === 0) {
+                showNotification("Tổng thời gian chơi bằng 0, không thể chia tiền sân.");
+                return;
+            }
+
+            const costPerPlayerMinute = totalCourtCost / totalPlayerMinutes;
+            const shuttleCostPerPerson = players.length > 0 ? shuttleFee / players.length : 0;
+            let totalIndividualCost = 0;
+
+            players.forEach(player => {
+                player.courtCost = player.playMinutes * costPerPlayerMinute;
+                player.shuttleCost = shuttleCostPerPerson;
+                totalIndividualCost += (player.individualCost || 0);
+                player.totalCost = player.courtCost + player.shuttleCost + (player.individualCost || 0);
+            });
+
+            const grandTotal = totalCourtCost + shuttleFee + totalIndividualCost;
+
+            // Hiển thị kết quả
             summaryEl.innerHTML = `
                 <p>Tổng chi phí: <span class="font-bold text-2xl text-green-300">${formatCurrency(grandTotal)}</span></p>
-                <p class="text-slate-400 text-sm">(Sân: ${formatCurrency(courtFee)} + Cầu: ${formatCurrency(shuttleFee)} + Riêng: ${formatCurrency(totalIndividualCost)})</p>
-                <p class="mt-2">Chi phí chung mỗi người: <span class="font-semibold text-cyan-400">${formatCurrency(sharedCostPerPerson)}</span></p>
+                <p class="text-slate-400 text-sm">(Sân: ${formatCurrency(totalCourtCost)} + Cầu: ${formatCurrency(shuttleFee)} + Riêng: ${formatCurrency(totalIndividualCost)})</p>
             `;
 
             breakdownEl.innerHTML = '';
             players.sort((a, b) => a.name.localeCompare(b.name)).forEach(player => {
-                const totalForPlayer = sharedCostPerPerson + player.individualCost;
                 const item = document.createElement('div');
-                item.className = 'flex justify-between items-center bg-slate-800 p-3 rounded-md';
+                item.className = 'flex justify-between items-start bg-slate-700/50 p-3 rounded-md';
                 item.innerHTML = `
                     <div>
                         <p class="font-semibold">${player.name}</p>
+                        <p class="text-xs text-slate-400">
+                            Tiền sân (${player.playMinutes} phút): ${formatCurrency(player.courtCost)}
+                        </p>
                         ${player.individualCost > 0 ? `<p class="text-xs text-slate-400">CP riêng: ${formatCurrency(player.individualCost)}</p>` : ''}
                     </div>
-                    <p class="font-bold text-lg text-green-400">${formatCurrency(totalForPlayer)}</p>
+                    <p class="font-bold text-lg text-green-400 text-right">${formatCurrency(player.totalCost)}</p>
                 `;
                 breakdownEl.appendChild(item);
             });
             resultsContainerEl.classList.remove('hidden');
         };
-        
+
+        const getResultsAsText = () => {
+            if (players.length === 0 || !players[0].hasOwnProperty('totalCost')) return "Chưa có kết quả để sao chép.";
+
+            let text = `--- TỔNG KẾT CẦU LÔNG ---\n`;
+            text += `Buổi chơi từ ${startTimeEl.value} đến ${endTimeEl.value}\n`;
+            text += `--------------------------\n`;
+            players.forEach(p => {
+                text += `${p.name}: ${formatCurrency(p.totalCost)}\n`;
+                text += `  (Sân: ${formatCurrency(p.courtCost)}, Cầu: ${formatCurrency(p.shuttleCost)}`;
+                if (p.individualCost > 0) {
+                    text += `, Riêng: ${formatCurrency(p.individualCost)}`;
+                }
+                text += `)\n`;
+            });
+            return text;
+        }
+
+        // --- GÁN SỰ KIỆN ---
+        startTimeEl.addEventListener('change', updateJoinTimeDefault);
         addPlayerBtn.addEventListener('click', addPlayer);
         playerNameEl.addEventListener('keyup', e => e.key === 'Enter' && addPlayer());
         playerListEl.addEventListener('input', handlePlayerListActions);
         playerListEl.addEventListener('click', handlePlayerListActions);
         calculateBtn.addEventListener('click', calculateAndDisplay);
         copyResultsBtn.addEventListener('click', () => {
-            const textToCopy = getResultsAsText();
-            const textArea = document.createElement("textarea");
-            textArea.value = textToCopy;
-            document.body.appendChild(textArea);
-            textArea.select();
-            try {
-                document.execCommand('copy');
-                copyResultsBtn.innerText = 'Đã sao chép!';
-                setTimeout(() => { copyResultsBtn.innerText = 'Sao chép kết quả'; }, 2000);
-            } catch (err) { console.error('Không thể sao chép: ', err); }
-            document.body.removeChild(textArea);
+            navigator.clipboard.writeText(getResultsAsText()).then(() => {
+                showNotification("Đã sao chép vào bộ nhớ tạm!", false);
+            }, () => {
+                showNotification("Sao chép thất bại! Trình duyệt của bạn có thể không hỗ trợ.");
+            });
         });
 
-        renderPlayers(); // Khởi tạo
+        // --- KHỞI TẠO ---
+        updateJoinTimeDefault();
+        renderPlayers();
     </script>
 </body>
 </html>
